@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="app-mode" content="standalone">
+<title>건강생활하기</title>
+<meta name="claude:search" content="매일의 건강 습관을 체크하는 게임형 할 일 관리 프로그램. 할 일을 완료하면 점수가 쌓여 8단계 건강 단계를 올라가고, 놓치면 감점됩니다. 연속 달성 보너스, 휴식권, 보상 교환, 월간 달력, 날짜별 실적표와 비고, 월간 목표, 체중 추이, 백업과 복원을 제공합니다. 노을 진 산과 등산객 그림이 있는 습관 트래커, habit tracker, 투두 리스트.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#17494a">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1f22);--ink:light-dark(#12302f,#eaf3f0);--soft:light-dark(#4c6866,#a5bfbb);--line:light-dark(#cfdedb,#2b4548);--field:light-dark(#e4f0ed,#16302f);--pine:light-dark(#17494a,#8fd0c4);--onpine:light-dark(#fff,#0d1f22);--hot:light-dark(#c93a14,#ff8a63);--sky1:light-dark(#ffe3c2,#10243c);--sky2:light-dark(#ffb594,#4a4a6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3,.num{font-family:"Do Hyeon","Malgun Gothic",sans-serif;font-weight:400;line-height:1.1;margin:0}
+h2{font-size:30px}h3{font-size:22px}p{margin:0}
+.wrap{max-width:1080px;margin:auto;padding:0 max(16px,4vw)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 16px;cursor:pointer}
+button.go{background:var(--pine);color:var(--onpine);border-color:var(--pine);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+input,select,textarea{min-height:44px;width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between}.soft{color:var(--soft);font-size:15px}.hot{color:var(--hot)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{position:relative;background:linear-gradient(var(--sky1),var(--sky2));overflow:hidden}
+.hero svg.scene{display:block;width:100%;height:max(350px,33.4vw);max-height:560px}
+.hud{position:absolute;inset:0 0 auto;padding-top:22px;pointer-events:none}
+.hud h1{font-size:20px}.hud .num{font-size:clamp(54px,8vw,92px);margin-top:4px}.hud .num small{font-size:.45em}
+.stats{display:flex;gap:18px;margin-top:8px;font-weight:500}
+.f1{fill:light-dark(#e9a898,#3a4668)}.f2{fill:light-dark(#8fa9a4,#2c4a60)}.f3{fill:light-dark(#2d6a68,#1f4d55)}.f3s{fill:light-dark(#1f5455,#173f48)}.f4{fill:light-dark(#123c3e,#0a191c)}
+.sun{fill:light-dark(#fff3dc,#f4eed8)}.trail{fill:none;stroke:light-dark(#d9e6dd,#6f9893);stroke-width:5;stroke-linecap:round;stroke-dasharray:2 11}
+.walked{fill:none;stroke:#ff6a3d;stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .8s}
+#hiker{transition:transform .8s}
+@media(max-width:640px){.hero{padding-top:178px}.hero svg.scene{height:300px}}
+nav{border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+nav .wrap{display:flex}
+nav button{flex:1;border:0;border-radius:0;border-bottom:4px solid transparent;font-weight:500;padding:12px 4px;background:none}
+nav button[aria-selected=true]{border-color:var(--hot);font-weight:700}
+#note{background:var(--field);padding:10px 0;font-size:15px}
+main.wrap{padding-block:28px 72px}
+</style>
+<header class="hero">
+ <svg class="scene" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <circle class="sun" cx="850" cy="105" r="46"/>
+  <path class="f1" d="M0 260C110 190 190 170 270 215C350 150 430 130 500 200C600 150 720 190 800 215C900 140 990 130 1070 190C1120 170 1170 180 1200 200V400H0Z"/>
+  <path class="f2" d="M0 320C90 250 170 235 260 290C340 230 400 240 470 290L760 300C850 220 930 210 1010 270C1080 235 1150 240 1200 270V400H0Z"/>
+  <path class="f3" d="M280 400C420 360 500 250 560 190C600 150 620 100 640 90C665 100 690 150 740 200C800 260 870 350 1000 400Z"/>
+  <path class="f3s" d="M640 90C665 100 690 150 740 200C800 260 870 350 1000 400H800C780 330 700 300 715 240C690 200 660 160 640 90Z"/>
+  <path class="trail" d="M470 385C560 370 760 380 770 345C775 315 540 330 545 290C550 262 720 275 715 240C710 212 600 225 605 195C608 170 655 165 650 140C648 125 642 110 640 92"/>
+  <path class="walked" id="walked" d="M470 385C560 370 760 380 770 345C775 315 540 330 545 290C550 262 720 275 715 240C710 212 600 225 605 195C608 170 655 165 650 140C648 125 642 110 640 92"/>
+  <path d="M640 92V48" stroke="currentColor" stroke-width="3"/><path d="M641 48L676 58L641 69Z" fill="#ff6a3d"/>
+  <path class="f4" d="M0 375C200 350 330 395 480 388C700 380 950 398 1200 360V400H0Z"/>
+  <path class="f4" d="M330 392l22-62 22 62zM336 365l16-50 16 50zM855 392l26-74 26 74zM862 358l19-58 19 58zM920 392l18-52 18 52z"/>
+  <g id="hiker"><g transform="translate(0,-42)"><circle cx="1" cy="5" r="6.5" fill="#ffd9b0"/><path d="M-7 3q8-10 16 0l5 1-21 1z" fill="#ff6a3d"/><path d="M-5 12h11l2 15H-6z" fill="#fff"/><rect x="-14" y="11" width="9" height="15" rx="3" fill="#ffc64a"/><path d="M-3 27l-5 14M4 27l5 14M5 16l9 6M15 12v29" stroke="#fff" stroke-width="3.4" stroke-linecap="round" fill="none"/></g></g>
+ </svg>
+ <div class="hud"><div class="wrap"><h1>건강생활하기</h1><div class="num"><span id="alt">0</span><small> 점</small></div><p id="next"></p><div class="stats"><span id="streak"></span><span id="tick"></span></div></div></div>
+</header>
+<nav><div class="wrap" role="tablist">
+ <button role="tab" id="t-today" data-tab="today">오늘</button><button role="tab" id="t-record" data-tab="record">실적</button><button role="tab" id="t-goal" data-tab="goal">목표</button><button role="tab" id="t-reward" data-tab="reward">보상</button><button role="tab" id="t-manage" data-tab="manage">관리</button>
+</div></nav>
+<div id="note" role="status"><div class="wrap" id="noteText">기록을 불러오는 중입니다.</div></div>
+<main class="wrap">
+
+<style>
+#start .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:0 28px;margin:18px 0}
+.pick label{display:flex;gap:12px;align-items:center;min-height:56px;border-bottom:1px solid var(--line);cursor:pointer}
+.pick input,.days input{width:22px;min-height:22px;height:22px;accent-color:var(--pine);flex:none}.pick b{margin-left:auto;white-space:nowrap}
+.bar{height:14px;background:var(--field);border-radius:7px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pine);border-radius:7px;transition:width .4s}
+.todo{list-style:none;margin:18px 0;padding:0}
+.todo li{display:flex;align-items:center;gap:14px;min-height:68px;border-bottom:1px solid var(--line)}
+.todo .ck{width:44px;height:44px;padding:0;border:2px solid var(--pine);border-radius:50%;flex:none;display:grid;place-items:center}
+.todo .on .ck{background:var(--pine);color:var(--onpine)}.todo .ck svg{opacity:0}.todo .on .ck svg{opacity:1}
+.todo .nm{flex:1;font-weight:500;font-size:17px}.todo .nm small{display:block;color:var(--soft);font-weight:400;font-size:14px}
+.todo .on .nm{color:var(--soft)}
+.todo .pt{font:22px "Do Hyeon",sans-serif;white-space:nowrap}
+.cnt{display:flex;align-items:center;gap:4px;white-space:nowrap}.cnt button{width:44px;padding:0;font-size:20px}.cnt span{min-width:44px;text-align:center}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--field);border-radius:14px;padding:16px;margin:20px 0;gap:12px}
+.sum b{display:block;font:30px/1.1 "Do Hyeon",sans-serif}.sum span{font-size:14px;color:var(--soft)}
+@media(max-width:480px){.sum{grid-template-columns:repeat(2,minmax(0,1fr))}.todo li{flex-wrap:wrap;padding:10px 0;gap:10px}.todo .nm{flex:1 1 55%}.cnt{margin-left:54px}}
+</style>
+<section id="start" hidden>
+ <h2>첫 코스를 고르세요</h2><p class="soft">묶음을 고르거나 항목을 직접 선택하세요. 첫 2주는 감점 없이 진행하고, 이후 놓친 점수의 절반을 감점합니다. 모두 [관리]에서 바꿀 수 있습니다.</p>
+ <div class="chips" style="margin:16px 0 0"><button data-set="6">가볍게 5개</button><button data-set="7">균형 12개</button><button data-set="x">모두 해제</button><button data-pickfile>백업에서 복원</button></div>
+ <div class="pick" id="picks"></div><p class="soft" id="pkN" style="margin-bottom:10px"></p><button class="go" id="begin">이 습관으로 시작하기</button>
+</section>
+<section id="today" hidden>
+ <div class="row sp"><div><h2 id="dayT"></h2><p class="soft" id="dayS"></p></div><div class="row"><button id="prev" aria-label="이전 날">이전 날</button><button id="nextD" aria-label="다음 날">다음 날</button></div></div>
+ <div class="bar" style="margin-top:16px"><i id="pbar"></i></div>
+ <ul class="todo" id="list"></ul>
+ <label for="memo" style="font-weight:500">비고</label><textarea id="memo" rows="2" maxlength="500" placeholder="예: 걷기 60분, 독서록"></textarea>
+ <form class="row" id="onceF" style="margin-top:14px"><input id="onceI" maxlength="60" placeholder="이날만 할 일 추가 (10점)" aria-label="이날만 할 일" style="flex:1 1 200px;width:auto"><button>추가</button></form>
+ <div class="sum" id="sum"></div>
+ <div class="row sp"><p class="soft" id="restT" style="flex:1 1 240px"></p><button id="rest"></button></div>
+</section>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;margin:18px 0 34px}.kpi b{display:block;font:44px/1.1 "Do Hyeon",sans-serif}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center;font-size:14px}
+.cal button{padding:4px 0;min-height:54px;border:0;border-radius:8px;background:var(--field);font-size:14px;line-height:1.3}
+.cal small{display:block;font-size:13px}.cal .hi{background:var(--pine);color:var(--onpine)}.cal .mid{background:light-dark(#a9d0c8,#2f6460)}.cal .lo{background:light-dark(#ffd3c2,#6b3325)}
+.cal .now{outline:2px solid var(--hot)}
+.hb{margin-top:16px}.hb .bar{margin-top:4px}
+</style>
+<section id="record" hidden>
+ <div class="row sp"><h2>실적</h2><button id="csv">엑셀용 CSV 저장</button></div>
+ <div class="kpi" id="kpi"></div>
+ <div class="two"><div><div class="row sp"><h3 id="calT"></h3><div class="row"><button id="calP">이전 달</button><button id="calN">다음 달</button></div></div><div class="cal" id="cal"></div><p class="soft" style="margin-top:10px">숫자는 그날의 달성률(%)입니다. 80% 이상이면 성공한 날입니다. 날짜를 누르면 상세가 열립니다.</p></div>
+ <div><h3>습관별 달성률 (최근 30일)</h3><p class="soft">낮은 순서로 표시합니다.</p><div id="hb"></div></div></div>
+ <h3 style="margin-top:40px" id="logT"></h3><p class="soft">칸의 위는 횟수, 아래는 시간(h)입니다. 가운뎃점은 예정이 없는 날입니다.</p>
+ <div class="scroll" id="log" tabindex="0" role="region" aria-label="날짜별 실적표"></div>
+</section>
+
+<style>
+.scroll{overflow-x:auto;margin-top:12px}#log table{border-collapse:collapse;font-size:14px;text-align:center}
+#log th,#log td{border:1px solid var(--line);padding:6px 8px;min-width:58px}#log thead th{background:var(--pine);color:var(--onpine);font-weight:500;vertical-align:middle}
+#log .name{position:sticky;left:0;background:var(--bg);white-space:nowrap}#log thead .name{background:var(--pine)}#log td small{display:block;color:var(--soft);font-size:13px}
+#log .memo{min-width:180px;text-align:left;white-space:pre-line}
+#wsvg{width:100%;height:180px;display:block;margin-top:12px}
+</style>
+<section id="goal" hidden>
+ <div class="two"><div><h2>월간 목표</h2><p class="soft">교육 이수처럼 한 번 끝내면 되는 목표입니다. 못 끝낸 목표는 다음 달로 넘어갑니다.</p>
+ <div id="gl"></div><form class="row" id="gF" style="margin:18px 0"><input id="gN" maxlength="60" placeholder="이달 목표" aria-label="이달 목표" style="flex:1 1 180px;width:auto"><button>목표 추가</button></form><div class="chips" id="gP"></div></div>
+ <div><h2>체중 추이</h2><p class="soft">일주일에 한 번, 같은 요일 아침에 재는 것을 권합니다. 날짜를 비우면 오늘로 기록합니다. 점수에는 넣지 않습니다.</p>
+ <form class="row" id="wF" style="margin:18px 0"><input id="wK" type="number" step="0.1" min="30" max="250" inputmode="decimal" placeholder="체중 (kg)" aria-label="체중 (kg)" style="flex:1 1 140px;width:auto"><input id="wD" type="date" aria-label="측정일" style="flex:1 1 140px;width:auto"><button>기록</button></form>
+ <p id="wS"></p><svg id="wsvg" aria-hidden="true"></svg><div id="wl"></div></div></div>
+</section>
+
+<style>
+.li{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:68px;padding:10px 0;border-bottom:1px solid var(--line)}.li>div{flex:1 1 180px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 28px}
+fieldset{border:0;padding:0;margin:0}.modes label{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}.modes input{width:22px;min-height:22px;height:22px;accent-color:var(--pine);flex:none}
+.rules{margin:12px 0;padding-left:20px}.rules li{margin:6px 0}
+</style>
+<section id="reward" hidden>
+ <h2>보상 교환</h2><p class="soft">점수로 나에게 줄 선물을 삽니다. 교환해도 누적 점수와 건강 단계는 내려가지 않습니다.</p>
+ <div class="num" style="font-size:60px;margin:18px 0"><span id="bal">0</span><small style="font-size:.45em"> 점 사용 가능</small></div>
+ <div id="shop"></div>
+ <form class="row" id="rewF" style="margin:18px 0"><input id="rewN" maxlength="40" placeholder="보상 이름" aria-label="보상 이름" style="flex:2 1 180px;width:auto"><input id="rewC" type="number" min="1" max="99999" placeholder="필요 점수" aria-label="필요 점수" style="flex:1 1 110px;width:auto"><button>보상 추가</button></form>
+ <p class="soft">눌러서 바로 추가</p><div class="chips" id="rewP"></div>
+ <h3>교환 내역</h3><div id="hist"></div>
+</section>
+<section id="manage" hidden>
+ <div class="row sp"><h2>습관 관리</h2><button class="go" id="addH">습관 추가</button></div><div id="hs" style="margin-bottom:28px"></div><details id="oldB" style="margin:14px 0 40px"><summary style="cursor:pointer;padding:10px 0">그만둔 습관</summary><div id="olds"></div></details>
+ <div class="two"><div><h3>채찍 강도</h3><fieldset class="modes" id="modes"></fieldset><p class="soft" style="margin-top:10px" id="modeN"></p></div>
+ <div><h3>점수 규칙</h3><ul class="rules"><li>할 일 완료: 정한 점수만큼 획득</li><li>일부만 하면 한 만큼 비례해서 획득</li><li>시간 항목을 목표보다 더 하면 배점의 절반을 가산 (항목당 한 번)</li><li>달성률은 완료한 항목 수로 계산. 더 한 양은 넣지 않음</li><li>3개 이상인 날 모두 완료: +20점</li><li>80% 이상 달성하면 연속 기록 +1일</li><li>연속 7일마다: +50점과 휴식권 1장 (최대 3장 보유)</li><li>자정까지 못 채운 점수: 채찍 강도만큼 감점</li><li>휴식권을 쓴 날: 감점 없음, 연속 기록 유지</li><li>기록이 빈 날이 이어지면 4일째부터 감점 정지</li><li>지난 기록은 3일 전까지만 수정 가능</li></ul></div></div>
+ <h3 style="margin-top:36px">내 기록 보관</h3><p class="soft" id="where" style="margin:6px 0 14px"></p>
+ <div class="row"><button id="bak">백업 파일 저장</button><button data-pickfile>백업에서 복원</button><button id="wipe" class="hot">전체 기록 삭제</button></div>
+</section>
+<input type="file" id="file" accept=".json,application/json" hidden>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:24px;width:min(460px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#0009}
+dialog form{display:grid;gap:14px;margin-top:14px}dialog label{font-weight:500}.days{display:flex;flex-wrap:wrap;gap:6px 14px}.days label{display:flex;align-items:center;gap:6px;min-height:44px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 16px;display:flex;gap:12px;align-items:center;max-width:calc(100vw - 32px);width:max-content;z-index:9}
+#toast button{background:none;color:inherit;border-color:currentColor;flex:none}
+</style>
+<dialog id="dlg" aria-labelledby="dlgT"><h3 id="dlgT"></h3><form id="hF">
+ <label>습관 이름<input id="hN" maxlength="60" required></label>
+ <div class="g2"><label>점수<input id="hP" type="number" min="1" max="100" required></label><label>하루 목표<input id="hG" type="number" min="1" max="999" required></label><label>단위<input id="hU" maxlength="6" placeholder="잔, 회"></label><label>1회 시간(분)<input id="hM" type="number" min="0" max="600" placeholder="없으면 비움"></label></div>
+ <p class="soft">하루 목표가 1이면 체크 한 번, 2 이상이면 횟수로 기록합니다. 1회 시간을 넣으면 시간이 합산되고 초과분도 기록됩니다.</p>
+ <fieldset><legend style="font-weight:500">실행 요일</legend><div class="days" id="hW"></div></fieldset>
+ <div class="row sp"><button type="button" id="hX">취소</button><button class="go">저장</button></div></form></dialog>
+<dialog id="ask" aria-labelledby="askT"><h3 id="askT"></h3><p id="askB" style="margin:14px 0 20px"></p><div class="row sp"><button id="askN">취소</button><button class="go" id="askY"></button></div></dialog>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">되돌리기</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const W=['일','월','화','수','목','금','토'],ALL=[0,1,2,3,4,5,6];
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dt=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)},add=(s,n)=>{const d=dt(s);d.setDate(d.getDate()+n);return fmt(d)};
+const nice=s=>{const d=dt(s);return `${d.getMonth()+1}월 ${d.getDate()}일 ${W[d.getDay()]}요일`},num=n=>Math.round(n).toLocaleString('ko-KR');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const PRE=[['걷기',1,'',0,30,'건강',1,1],['골프',1,'',[1,2,3],30,'건강',0,1],['러닝',1,'',[1,3,5,0],30,'건강',0,1],['저녁 7시 이후 금식',1,'',0,0,'건강',0,1],['밤 12시 전 취침',1,'',0,0,'건강',1,1],['물 마시기',8,'잔',0,0,'건강',1,0],['스트레칭',1,'',0,10,'건강',1,0],['채소 챙겨 먹기',1,'',0,0,'건강',0,0],['계단 이용하기',1,'',0,0,'건강',0,0],
+['QT',1,'',0,30,'신앙',0,1],['기도',1,'',0,10,'신앙',0,0],
+['독서',1,'',0,30,'공부',1,1],['AI 공부',1,'',0,30,'공부',0,1],['외국어',1,'',0,20,'공부',0,0],
+['하루 계획·지출 기록',1,'',0,10,'생활·경제',0,1],['증시 조사',1,'',0,60,'생활·경제',0,1],['종목 추천',5,'개',0,0,'생활·경제',0,1],['매매일지·원칙 점검',1,'',[1,2,3,4,5],10,'생활·경제',0,1]];
+const GPRE=['교육 과정 이수','책 2권 완독','건강검진 예약'];
+const RPRE=[['좋아하는 커피 한 잔',150],['영화 한 편',300],['읽고 싶던 책 구입',500],['가족과 외식',800],['운동용품 구입',2000]];
+const PEAK=[['시작', 0], ['1단계 첫걸음', 300], ['2단계 몸풀기', 700], ['3단계 습관 만들기', 1200], ['4단계 꾸준함', 2000], ['5단계 생활화', 3000], ['6단계 건강 체질', 4500], ['7단계 건강 달인', 6500], ['8단계 건강 명인', 9000]];
+const MODE={0:['당근만','놓쳐도 감점이 없습니다.'],.5:['보통','놓친 할 일 점수의 절반을 잃습니다.'],1:['매운맛','놓친 할 일 점수를 전부 잃습니다.']};
+let mDay=null,mT=0;const hr=m=>(m/60).toFixed(1);
+const hold=new Set();
+let S={},ready=false,col=null,T=fmt(new Date()),view=T,tab='today',month=T.slice(0,7),editing=null,C=null,undo=null,tt,dl=null;
+const busy={},again={},ALONE=document.querySelector('meta[name=app-mode]')?.content==='standalone',KEY='건강생활하기.v1';
+
+/* 저장소: 항목마다 문서 하나 */
+async function flush(id){
+  if(ALONE){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){note('이 브라우저에 저장하지 못했습니다. 시크릿 모드이거나 저장 공간이 부족할 수 있습니다. 백업 파일을 저장해 두세요.')}return}
+  if(!col)return; if(busy[id]){again[id]=1;return}
+  busy[id]=1;
+  do{again[id]=0;const v=S[id],go=()=>v?col.doc(id).set(JSON.parse(JSON.stringify(v))):col.doc(id).delete();
+    try{try{await go()}catch(e){if(e.code!=='unavailable')throw e;await new Promise(r=>setTimeout(r,600+Math.random()*600));await go()}}
+    catch(e){note(e.code==='quota_exceeded'?'저장 공간이 가득 차 방금 변경을 저장하지 못했습니다.':'방금 변경을 저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.')}
+  }while(again[id]);
+  busy[id]=0;
+}
+function put(id,v){if(!ready){toast('기록을 불러온 뒤 사용할 수 있습니다.');return false}if(v)S[id]=v;else delete S[id];flush(id);render();return true}
+const note=t=>{$('note').hidden=!t;$('noteText').textContent=t||''};
+function toast(t,u){$('toastT').textContent=t;undo=u||null;$('toastU').hidden=!u;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,u?7000:3000)}
+
+/* 규칙 계산: 저장된 기록만으로 매번 처음부터 계산 */
+const of=p=>Object.entries(S).filter(([k])=>k.startsWith(p)).map(([id,v])=>({id,...v}));
+const ver=(a,d)=>{let r=null;for(const x of a||[])if(x.from<=d)r=x;return r};
+const habits=()=>of('h-').sort((a,b)=>a.o-b.o);
+function due(H,d){const w=dt(d).getDay(),r=[];for(const h of H){if(h.to&&d>=h.to)continue;const v=ver(h.v,d);if(v&&(h.once?h.once===d:v.w.includes(w)))r.push({id:h.id,once:h.once,...v})}return r}
+const pts=(h,c)=>c>=h.t?h.p+(h.m&&c>h.t?Math.round(h.p/2):0):Math.round(h.p*c/h.t);
+function calc(){
+  const s=S['s-main'];if(!s)return null;
+  const H=habits(),days={};let score=0,streak=0,best=0,tick=0,blank=0;
+  for(let d=s.start;d<=T;d=add(d,1)){
+    const D=S['d-'+d]||{},c=D.c||{},L=due(H,d),f=ver(s.modes,d)?.m??.5,past=d<T;
+    let gain=0,lost=0,done=0,min=0,any=false;
+    for(const h of L){if(c[h.id]>0)any=true;const g=pts(h,c[h.id]||0);gain+=g;min+=(c[h.id]||0)*(h.m||0);if((c[h.id]||0)>=h.t)done++;else lost+=Math.round((h.p-g)*f)}
+    const total=L.length,rate=total?done/total:null,rest=!!D.rest;let bonus=0;
+    if(total&&!rest)blank=any?0:past?blank+1:blank;
+    if(rest||blank>=4)lost=0;
+    if(!rest&&total>=3&&done===total)bonus+=20;
+    if(rest)tick=Math.max(0,tick-1);
+    else if(total&&rate>=.8){streak++;if(streak%7===0){bonus+=50;tick=Math.min(3,tick+1)}}
+    else if(total&&past)streak=0;
+    best=Math.max(best,streak);
+    const loss=past?lost:0;score=Math.max(0,score+gain+bonus-loss);
+    days[d]={L,c,total,done,rate,gain,bonus,loss,min,memo:D.memo||'',risk:lost,rest,score};
+  }
+  const spent=of('x-').reduce((a,x)=>a+x.cost,0);
+  return{days,score,streak,best,tick,start:s.start,mode:ver(s.modes,T)?.m??.5,bal:Math.max(0,score-spent)};
+}
+const range=(a,b)=>{let t=0,n=0;for(let d=a;d<=b;d=add(d,1)){const x=C.days[d];if(x&&!x.rest){t+=x.total;n+=x.done}}return t?Math.round(n/t*100):null};
+
+/* 화면 */
+function hero(){
+  const sc=C?.score||0,i=PEAK.findIndex(p=>p[1]>sc),n=i<0?null:PEAK[i],b=i<0?PEAK.at(-1):PEAK[i-1],f=n?(sc-b[1])/(n[1]-b[1]):1;
+  $('alt').textContent=num(sc);$('next').textContent=n?`${n[0]}까지 ${num(n[1]-sc)}점`:'최고 단계인 건강 명인입니다';
+  $('streak').textContent=C?`연속 ${C.streak}일`:'';$('tick').textContent=C?`휴식권 ${C.tick}장`:'';
+  const p=$('walked'),l=p.getTotalLength(),q=p.getPointAtLength(l*f);p.style.strokeDasharray=l;p.style.strokeDashoffset=l*(1-f);p.style.opacity=f>0?1:0;$('hiker').style.transform=`translate(${q.x}px,${q.y}px)`;
+}
+function rToday(){
+  const x=C.days[view],now=view===T,can=view>=add(T,-3);
+  $('dayT').textContent=(now?'오늘, ':'')+nice(view);
+  const y=C.days[add(T,-1)];
+  $('dayS').textContent=x.rest?'휴식권을 사용한 날입니다.':now&&y&&y.total?`어제는 ${y.total}개 중 ${y.done}개 완료, ${num(y.gain+y.bonus)}점 획득, ${num(y.loss)}점 감점`:can?`${x.total}개 중 ${x.done}개 완료`:'3일이 지나 마감된 기록입니다.';
+  $('prev').disabled=view<=C.start;$('nextD').disabled=now;
+  $('pbar').style.width=(x.rate||0)*100+'%';
+  $('list').innerHTML=x.L.map(h=>{const c=x.c[h.id]||0,on=c>=h.t,dis=can?'':'disabled';return `<li class="${on?'on':''}"><button class="ck" id="k-${esc(h.id)}" data-ck="${esc(h.id)}" aria-pressed="${on}" aria-label="${esc(h.n)} 완료" ${dis}><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12l5 5 9-11"/></svg></button><div class="nm">${esc(h.n)}${h.once?'<small>이날만</small>':''}</div>${h.t>1||h.m?`<div class="cnt"><button id="m-${esc(h.id)}" data-st="-1" data-h="${esc(h.id)}" aria-label="하나 빼기" ${dis}>−</button><span>${h.m?`${c*h.m}/${h.t*h.m}분`:`${c}/${h.t}${esc(h.u)}`}</span><button id="p-${esc(h.id)}" data-st="1" data-h="${esc(h.id)}" aria-label="하나 더하기" ${dis}>+</button></div>`:''}<div class="pt">${c?pts(h,c)+"/":""}${h.p}점</div>${h.once&&can?`<button data-rm="${esc(h.id)}" aria-label="${esc(h.n)} 삭제">삭제</button>`:''}</li>`}).join('')||'<li class="soft">이날 예정된 할 일이 없습니다.</li>';
+  $('onceF').hidden=!can;$('memo').disabled=!can;if(mDay!==view||(!mT&&document.activeElement!==$('memo'))){$('memo').value=x.memo;mDay=view}
+  const pot=x.total>=3&&x.done<x.total;
+  $('sum').innerHTML=`<div><b>+${num(x.gain)}</b><span>완료 점수</span></div><div><b>+${num(x.bonus)}</b><span>${pot&&now?'보너스 (모두 완료 시 +20)':'보너스'}</span></div><div><b class="hot">−${num(now?x.risk:x.loss)}</b><span>${now?'지금 멈추면 자정에 감점':'감점'}</span></div><div><b>${hr(x.min)}h</b><span>기록한 시간</span></div>`;
+  $('rest').hidden=!can;$('rest').textContent=x.rest?'휴식 취소':'휴식권 사용';$('rest').disabled=!x.rest&&C.tick<1;
+  $('restT').textContent=x.rest?'감점 없이 연속 기록이 유지됩니다.':`몸이 아프거나 쉬어야 하는 날에 쓰세요. 연속 7일마다 1장씩 생기며 지금 ${C.tick}장 있습니다.`;
+}
+function rRecord(){
+  const a=range(add(T,-6),T),b=range(add(T,-13),add(T,-7)),m=range(add(T,-29),T),pf=Object.values(C.days).filter(x=>x.total&&x.done===x.total).length,p=v=>v==null?'–':v+'%';
+  $('kpi').innerHTML=[[p(a),'최근 7일 달성률'+(b==null||a==null?'':` (전주 대비 ${a-b>=0?'+':'−'}${Math.abs(a-b)}%p)`)],[p(m),'최근 30일 달성률'],[C.best+'일','최고 연속 기록'],[pf+'일','모두 완료한 날']].map(k=>`<div><b>${k[0]}</b><span class="soft">${k[1]}</span></div>`).join('');
+  const[Y,M]=month.split('-').map(Number),n=new Date(Y,M,0).getDate();
+  $('calT').textContent=`${Y}년 ${M}월`;$('calP').disabled=month<=C.start.slice(0,7);$('calN').disabled=month>=T.slice(0,7);
+  let h=W.map(w=>`<div>${w}</div>`).join('')+'<div></div>'.repeat(new Date(Y,M-1,1).getDay());
+  for(let i=1;i<=n;i++){const d=month+'-'+String(i).padStart(2,'0'),x=C.days[d],r=x?.rate,k=!x||x.rest||r==null?'':r>=.8?'hi':r>=.4?'mid':d<T?'lo':'';h+=`<button class="${k} ${d===T?'now':''}" data-day="${d}" ${x?'':'disabled'}>${i}<small>${!x?'&nbsp;':x.rest?'휴식':r==null?'–':Math.round(r*100)}</small></button>`}
+  $('cal').innerHTML=h;
+  const o={};for(let d=add(T,-29);d<=T;d=add(d,1))for(const q of C.days[d]?.rest?[]:C.days[d]?.L||[]){if(q.once)continue;const z=o[q.id]||={t:0,n:0};z.nm=q.n;z.t++;if((C.days[d].c[q.id]||0)>=q.t)z.n++}
+  $('hb').innerHTML=Object.values(o).sort((a,b)=>a.n/a.t-b.n/b.t).map(z=>{const r=Math.round(z.n/z.t*100);return `<div class="hb"><div class="row sp"><span>${esc(z.nm)}</span><b>${r}% (${z.n}/${z.t}일)</b></div><div class="bar"><i style="width:${r}%"></i></div></div>`}).join('')||'<p class="soft">아직 기록이 없습니다.</p>';
+  rLog();
+}
+const pickM=C=>Object.keys(C.days).filter(d=>d.startsWith(month)).reverse();
+function rLog(){
+  const D=pickM(C),H=[...new Map(D.flatMap(d=>C.days[d].L.filter(h=>!h.once).map(h=>[h.id,h]))).values()].sort((a,b)=>S[a.id].o-S[b.id].o);
+  $('logT').textContent=$('calT').textContent+' 실적표';
+  $('log').innerHTML=`<table><thead><tr><th class="name">날짜</th>${H.map((h,i)=>`<th>${i+1}. ${esc(h.n)}</th>`).join('')}<th>완료</th><th>점수</th><th>시간</th><th class="memo">비고</th></tr></thead><tbody>${D.map(d=>{const x=C.days[d];return `<tr><th class="name">${+d.slice(5,7)}/${+d.slice(8)} ${W[dt(d).getDay()]}</th>${H.map(h=>{const q=x.L.find(y=>y.id===h.id),c=x.c[h.id]||0;return `<td>${!q?'·':!c?'':c+(q.m?`<small>${hr(c*q.m)}</small>`:'')}</td>`}).join('')}<td>${x.rest?'휴식':`${x.done}/${x.total}`}</td><td>${x.gain+x.bonus-x.loss}</td><td>${hr(x.min)}</td><td class="memo">${esc(x.memo)}</td></tr>`}).join('')}</tbody></table>`;
+}
+function rGoal(){
+  const mo=T.slice(0,7),G=of('g-').filter(g=>g.done?g.done.slice(0,7)===mo:g.mo<=mo).sort((a,b)=>a.o-b.o);
+  $('gl').innerHTML=G.map(g=>`<div class="li"><div style="flex:1 1 140px"><b>${esc(g.n)}</b><p class="soft">${g.done?nice(g.done)+' 달성':g.mo<mo?+g.mo.slice(5)+'월에서 이월':'진행 중'}</p></div><button class="${g.done?'':'go'}" data-gd="${esc(g.id)}">${g.done?'달성 취소':'달성'}</button><button data-rm="${esc(g.id)}">삭제</button></div>`).join('')||'<p style="margin-top:14px">이달 목표가 없습니다.</p>';
+  $('gP').innerHTML=GPRE.map((n,i)=>G.some(g=>g.n===n)?'':`<button data-gp="${i}">${n} 추가</button>`).join('');
+  const K=of('w-').map(w=>({...w,d:w.id.slice(2)})).sort((a,b)=>a.d<b.d?-1:1),a=K[0],z=K.at(-1),dd=a?Math.round((dt(z.d)-dt(a.d))/864e5):0,df=a?z.kg-a.kg:0,wk=dd?df/dd*7:0,sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);
+  $('wS').textContent=!a?'첫 체중을 기록하면 추이가 표시됩니다.':dd<7?`현재 ${z.kg.toFixed(1)}kg. 일주일 이상 쌓이면 주당 변화를 계산합니다.`:`현재 ${z.kg.toFixed(1)}kg, 처음보다 ${sg(df)}kg (주당 ${sg(wk)}kg)${wk<-.9?'. 주 0.9kg보다 빠르게 줄고 있으니 속도를 늦추는 편이 좋습니다.':''}`;
+  const v=$('wsvg'),w=v.clientWidth||320,lo=Math.min(...K.map(k=>k.kg))-1,hi=Math.max(...K.map(k=>k.kg))+1,X=k=>24+(w-72)*(dd?(dt(k.d)-dt(a.d))/864e5/dd:0),Y=k=>150-120*(k.kg-lo)/(hi-lo);
+  v.style.display=K.length>1?'block':'none';if(K.length>1)v.innerHTML=`<path d="M${K.map(k=>X(k)+' '+Y(k)).join('L')}" fill="none" stroke="var(--pine)" stroke-width="3"/>${K.map(k=>`<circle cx="${X(k)}" cy="${Y(k)}" r="4" fill="var(--hot)"/>`).join('')}${[a,z].map((k,i)=>`<text x="${X(k)}" y="${Y(k)-12}" text-anchor="${i?'middle':'start'}" font-size="14" fill="var(--ink)">${k.kg.toFixed(1)}</text>`).join('')}`;
+  $('wl').innerHTML=K.slice(-8).reverse().map(k=>`<div class="li" style="min-height:52px"><div>${nice(k.d)}, ${k.kg.toFixed(1)}kg</div><button data-rm="${esc(k.id)}">삭제</button></div>`).join('');
+}
+function rReward(){
+  $('bal').textContent=num(C.bal);const R=of('r-').sort((a,b)=>a.cost-b.cost);
+  $('shop').innerHTML=R.map(r=>`<div class="li"><div><b>${esc(r.n)}</b><p class="soft">${num(r.cost)}점${C.bal<r.cost?`, ${num(r.cost-C.bal)}점 더 필요`:''}</p></div><button class="go" data-buy="${esc(r.id)}" ${C.bal<r.cost?'disabled':''}>교환</button><button data-rr="${esc(r.id)}">삭제</button></div>`).join('')||'<p>아직 등록한 보상이 없습니다. 갖고 싶은 것부터 하나 정해 보세요.</p>';
+  $('rewP').innerHTML=RPRE.map((r,i)=>R.some(x=>x.n===r[0])?'':`<button data-rp="${i}">${r[0]} ${num(r[1])}점</button>`).join('');
+  $('hist').innerHTML=of('x-').sort((a,b)=>b.o-a.o).map(x=>`<div class="li"><div>${esc(x.n)}<p class="soft">${nice(x.d)}, ${num(x.cost)}점</p></div><button data-rx="${esc(x.id)}">교환 취소</button></div>`).join('')||'<p class="soft">교환한 보상이 없습니다.</p>';
+}
+function rManage(){
+  const act=habits().filter(h=>!h.once&&!h.to),old=habits().filter(h=>!h.once&&h.to&&!h.re);
+  $('oldB').hidden=!old.length;$('olds').innerHTML=old.map(h=>`<div class="li"><div>${esc(h.v.at(-1).n)}<p class="soft">${nice(h.to)}부터 중단</p></div><button data-re="${esc(h.id)}">다시 시작</button></div>`).join('');
+  $('where').textContent=ALONE?'기록은 이 휴대폰(또는 PC)의 브라우저에만 저장됩니다. 브라우저 데이터를 지우면 함께 사라지니 주 1회 백업을 권합니다.':'기록은 Claude 계정에 저장됩니다. 백업 파일은 다른 기기나 독립 버전으로 옮길 때 씁니다.';
+  $('hs').innerHTML=act.map((h,i)=>{const v=h.v.at(-1);return `<div class="li"><div><b>${esc(v.n)}</b><p class="soft">${v.p}점, ${v.w.length===7?'매일':v.w.map(i=>W[i]).join('·')}${v.m?`, 하루 ${v.t*v.m}분`:v.t>1?`, 하루 ${v.t}${esc(v.u)}`:''}</p></div><button data-up="${i}" id="up${i}" aria-label="위로" ${i?'':'disabled'}>↑</button><button data-up="${i+1}" id="dn${i}" aria-label="아래로" ${i<act.length-1?'':'disabled'}>↓</button><button data-ed="${esc(h.id)}">수정</button><button data-ar="${esc(h.id)}">그만하기</button></div>`}).join('')||'<p>진행 중인 습관이 없습니다.</p>';
+  $('modes').innerHTML=[0,.5,1].map(m=>`<label><input type="radio" name="mode" id="mode-${m*2}" value="${m}" ${C.mode===m?'checked':''}><span><b>${MODE[m][0]}</b><br><span class="soft">${MODE[m][1]}</span></span></label>`).join('');
+  const nx=S['s-main'].modes.find(m=>m.from>T);$('modeN').textContent=nx?`${nice(nx.from)}부터 "${MODE[nx.m][0]}"(으)로 자동 전환됩니다. 지금 고르면 그 강도로 고정됩니다.`:'바꾼 강도는 오늘 기록부터 적용됩니다.';
+}
+function render(){
+  const f=document.activeElement?.id;C=calc();hero();
+  const empty=!C&&ready;$('start').hidden=!empty;document.querySelector('nav').hidden=!C;
+  if(C&&!C.days[view])view=T;
+  for(const t of['today','record','goal','reward','manage']){$(t).hidden=!C||t!==tab;$('t-'+t).setAttribute('aria-selected',t===tab)}
+  if(C)({today:rToday,record:rRecord,goal:rGoal,reward:rReward,manage:rManage})[tab]();
+  if(f&&document.activeElement?.id!==f)$(f)?.focus({preventScroll:true});
+}
+function go(t){tab=t;render()}
+function setC(id,n){
+  const k='d-'+view,D=S[k]||{},h=C.days[view].L.find(x=>x.id===id),was=C.days[view],s0=C.streak,p0=C.score;
+  n=Math.max(0,Math.min(h.m?h.t*8:h.t,n));if(!put(k,{...D,c:{...D.c,[id]:n}}))return;
+  const x=C.days[view];if(x.done<=was.done)return;
+  const pk=PEAK.find(p=>p[1]>p0&&p[1]<=C.score);
+  toast(pk?`${pk[0]} 달성! 누적 ${num(pk[1])}점을 넘었습니다.`:C.streak>s0&&C.streak%7===0?`연속 ${C.streak}일! +50점과 휴식권을 받았습니다.`:x.total>=3&&x.done===x.total?'모두 완료! 보너스 +20점':`${h.n} 완료, ${pts(h,x.c[id])}점`);
+}
+function open_(id,vals){
+  editing=id;const v=vals||(id?S[id].v.at(-1):{n:'',p:10,t:1,u:'',w:ALL});
+  $('dlgT').textContent=id?'습관 수정':'습관 추가';$('hN').value=v.n;$('hP').value=v.p;$('hG').value=v.t;$('hU').value=v.u;$('hM').value=v.m||'';
+  $('hW').innerHTML=[1,2,3,4,5,6,0].map(i=>`<label><input type="checkbox" id="w${i}" ${v.w.includes(i)?'checked':''}>${W[i]}</label>`).join('');$('dlg').showModal();
+}
+const form=()=>({n:$('hN').value.trim(),p:+$('hP').value,t:+$('hG').value,u:$('hU').value.trim(),m:+$('hM').value||0,w:ALL.filter(i=>$('w'+i).checked)});
+const newH=(v,o,once)=>({o,...(once?{once}:{}),v:[{...v,from:once||T}]});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tab){history.replaceState(null,'','#'+d.tab);go(d.tab)}
+  else if(d.ck){const x=C.days[view],h=x.L.find(q=>q.id===d.ck);const c0=x.c[d.ck]||0,v0=view;setC(d.ck,c0>=h.t?0:h.t);if(c0>h.t)toast('기록을 지웠습니다.',()=>{view=v0;setC(d.ck,c0)})}
+  else if(d.st)setC(d.h,(C.days[view].c[d.h]||0)+ +d.st);
+  else if(d.rm||d.rr||d.rx){const id=d.rm||d.rr||d.rx,o=S[id];if(put(id,null))toast(d.rx?'교환을 취소했습니다.':'삭제했습니다.',()=>put(id,o))}
+  else if(d.set){PRE.forEach((p,i)=>$('pk'+i).checked=d.set!=='x'&&!!p[d.set]);pkc()}
+  else if('pickfile' in d){if(!ready)return toast('기록을 불러온 뒤 사용할 수 있습니다.');$('file').value='';$('file').click()}
+  else if(d.up){const A=habits().filter(h=>!h.once&&!h.to),x=A[d.up-1],y=A[d.up];if(!ready)return;S[x.id]={...S[x.id],o:y.o};S[y.id]={...S[y.id],o:x.o};flush(x.id);flush(y.id);render()}
+  else if(d.re){const h=S[d.re];if(h.to===T){const{to,...k}=h;put(d.re,k)}else if(put('h-'+uid(),newH({...h.v.at(-1)},Date.now())))put(d.re,{...h,re:1})}
+  else if(d.gd){const g=S[d.gd];put(d.gd,{...g,done:g.done?null:T})}
+  else if(d.gp)put('g-'+uid(),{n:GPRE[d.gp],mo:T.slice(0,7),done:null,o:Date.now()});
+  else if(d.day){view=d.day;go('today');scrollTo({top:0})}
+  else if(d.buy){const r=S[d.buy],id='x-'+uid();if(C.bal>=r.cost&&put(id,{n:r.n,cost:r.cost,d:T,o:Date.now()}))toast(`${r.n} 교환 완료. 즐기세요!`,()=>put(id,null))}
+  else if(d.rp)put('r-'+uid(),{n:RPRE[d.rp][0],cost:RPRE[d.rp][1]});
+  else if(d.ed)open_(d.ed);
+  else if(d.ar){const o=S[d.ar];if(put(d.ar,{...o,to:T}))toast('오늘부터 목록에서 뺐습니다. 지난 실적은 남습니다.',()=>put(d.ar,o))}
+});
+$('begin').onclick=()=>{const P=PRE.filter((p,i)=>$('pk'+i).checked);if(!P.length)return toast('습관을 하나 이상 골라 주세요.');if(!ready)return;
+  P.forEach((p,i)=>put('h-'+uid()+i,newH({n:p[0],p:10,t:p[1],u:p[2],w:p[3]||ALL,m:p[4]},Date.now()+i)));put('s-main',{start:T,modes:[{from:T,m:0},{from:add(T,14),m:.5}]});scrollTo({top:0})};
+$('prev').onclick=()=>{view=add(view,-1);render()};$('nextD').onclick=()=>{view=add(view,1);render()};
+$('onceF').onsubmit=e=>{e.preventDefault();const n=$('onceI').value.trim();if(n&&put('h-'+uid(),newH({n,p:10,t:1,u:'',w:[]},Date.now(),view)))$('onceI').value=''};
+$('memo').oninput=()=>{const d=view,v=$('memo').value;clearTimeout(mT);mT=setTimeout(()=>{mT=0;put('d-'+d,{...S['d-'+d],memo:v})},700)};
+$('gF').onsubmit=e=>{e.preventDefault();const n=$('gN').value.trim();if(n&&put('g-'+uid(),{n,mo:T.slice(0,7),done:null,o:Date.now()}))$('gN').value=''};
+$('wF').onsubmit=e=>{e.preventDefault();const k=+$('wK').value;if(!(k>=30&&k<=250))return toast('체중을 kg 단위로 입력해 주세요.');const d=$('wD').value||T;if(d>T)return toast('오늘까지의 날짜만 기록할 수 있습니다.');if(put('w-'+d,{kg:k}))$('wK').value=''};
+$('rest').onclick=()=>{const k='d-'+view,D=S[k]||{};put(k,{...D,rest:!D.rest})};
+const mv=n=>{const[y,m]=month.split('-').map(Number);month=fmt(new Date(y,m-1+n,1)).slice(0,7);render()};$('calP').onclick=()=>mv(-1);$('calN').onclick=()=>mv(1);
+$('rewF').onsubmit=e=>{e.preventDefault();const n=$('rewN').value.trim(),c=Math.round(+$('rewC').value);if(!n||!(c>0))return toast('보상 이름과 필요 점수를 입력해 주세요.');if(put('r-'+uid(),{n,cost:c})){$('rewN').value=$('rewC').value=''}};
+$('modes').onchange=e=>{const s=S['s-main'];put('s-main',{...s,modes:[...s.modes.filter(m=>m.from<T),{from:T,m:+e.target.value}]})};
+$('addH').onclick=()=>open_(null);$('hX').onclick=()=>$('dlg').close();
+$('hF').onsubmit=e=>{e.preventDefault();const v=form();if(!v.n)return toast('이름을 입력해 주세요.');if(!v.w.length){$('w1').focus();$('w1').setCustomValidity('요일을 하나 이상 골라 주세요.');$('w1').reportValidity();$('w1').setCustomValidity('');return}
+  const o=editing&&S[editing];if(o?put(editing,{...o,v:[...o.v.filter(x=>x.from<T),{from:T,...v}]}):put('h-'+uid(),newH(v,Date.now())))$('dlg').close()};
+$('toastU').onclick=()=>{$('toast').hidden=true;undo?.()};
+$('csv').onclick=async()=>{
+  const q=s=>{s=String(s);if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'},L=[['날짜','요일','할 일','목표','실적','단위','시간(분)','완료(1/0)','배점','획득','휴식일','비고'].join(',')];
+  for(const[d,x]of Object.entries(C.days))for(const h of x.L){const c=x.c[h.id]||0;L.push([d,W[dt(d).getDay()],q(h.n),h.t,c,q(h.u),c*(h.m||0),c>=h.t?1:0,h.p,pts(h,c),x.rest?'Y':'',q(x.memo)].join(','))}
+  save('실적저장.csv','\ufeff'+L.join('\r\n'))};
+async function save(n,data){const filename=`${T.replace(/-/g,'')}_건강생활하기_v4_${n}`;
+  if(ALONE){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return}
+  try{await dl.save({filename,data})}catch(e){toast('저장이 취소되었거나 이 화면에서 지원되지 않습니다.')}}
+let yes=null;const ask=(t,b,y,fn)=>{$('askT').textContent=t;$('askB').textContent=b;$('askY').textContent=y;yes=fn;$('ask').showModal()};
+$('askN').onclick=()=>$('ask').close();$('askY').onclick=()=>{$('ask').close();yes?.()};
+async function replaceAll(N,msg){const ids=[...new Set([...Object.keys(S),...Object.keys(N)])];S=N;for(const i of ids)busy[i]=busy[i]||0;view=T;month=T.slice(0,7);render();
+  if(ALONE)await flush('');else{for(const i of ids)hold.add(i);let k=0;for(const i of ids){note(`저장 중입니다. ${++k}/${ids.length}. 화면을 닫지 마세요.`);await flush(i);hold.delete(i)}note('')}toast(msg)}
+$('bak').onclick=()=>{if(ready)save('백업.json',JSON.stringify({app:'건강생활하기',ver:1,at:T,data:S}))};
+$('wipe').onclick=()=>ready&&ask('전체 기록을 삭제할까요?','습관, 실적, 목표, 체중, 보상이 모두 지워지고 되돌릴 수 없습니다. 필요하면 먼저 백업 파일을 저장하세요.','모두 삭제',()=>replaceAll({},'모든 기록을 삭제했습니다.'));
+const okD=x=>/^\d{4}-\d\d-\d\d$/.test(x)&&fmt(dt(x))===x,num1=x=>typeof x==='number'&&isFinite(x);
+function check(j){
+  if(j?.app!=='건강생활하기'||j.ver!==1||!j.data||typeof j.data!=='object')return null;const N={};
+  for(const[k,v]of Object.entries(j.data)){if(!/^[hdgwrxs]-[\w-]{1,60}$/.test(k)||!v||typeof v!=='object'||Array.isArray(v))return null;const t=k[0];
+    if(t==='s'&&!(k==='s-main'&&okD(v.start)&&Array.isArray(v.modes)&&v.modes.length&&v.modes.every(m=>okD(m.from)&&m.m in MODE)))return null;
+    if(t==='h'&&!(num1(v.o)&&Array.isArray(v.v)&&v.v.length&&v.v.every(q=>okD(q.from)&&typeof q.n==='string'&&num1(q.p)&&q.t>0&&Array.isArray(q.w))))return null;
+    if(t==='d'&&!(okD(k.slice(2))&&(!v.c||Object.values(v.c).every(num1))))return null;
+    if(t==='w'&&!(okD(k.slice(2))&&num1(v.kg)))return null;if((t==='r'||t==='x')&&!num1(v.cost))return null;if(t==='x'&&!okD(v.d))return null;if(t==='g'&&(typeof v.mo!=='string'||(v.done&&!okD(v.done))))return null;N[k]=v}
+  return N['s-main']&&N['s-main'].start<=T?N:null}
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;let N=null,at='';try{const j=JSON.parse(await f.text());N=check(j);at=String(j.at)}catch(e){}
+  if(!N)return toast('건강생활하기 백업 파일이 아니거나 내용이 손상되었습니다.');
+  const c=Object.keys(N).filter(k=>k.startsWith('d-')).length;ask('백업으로 바꿀까요?',`${okD(at)?nice(at)+'에 저장한 ':''}${c}일치 기록을 불러옵니다. 지금 화면의 기록은 백업 내용으로 바뀝니다.`,'복원',()=>replaceAll(N,'백업을 복원했습니다.'))};
+const pkc=()=>{$('pkN').textContent=PRE.filter((_,i)=>$('pk'+i).checked).length+'개 선택됨'};
+$('picks').innerHTML=[...new Set(PRE.map(p=>p[5]))].map(g=>`<h3 style="grid-column:1/-1;margin-top:20px">${g}</h3>`+PRE.map((p,i)=>p[5]!==g?'':`<label><input type="checkbox" id="pk${i}" ${p[6]?'checked':''}><span>${p[0]} <small class="soft">${p[4]?p[4]+'분':p[1]>1?p[1]+p[2]:''}${p[3]?` ${p[3].map(d=>W[d]).join('·')}`:''}</small></span><b>10점</b></label>`).join('')).join('');
+$('picks').onchange=pkc;pkc();
+const roll=()=>{const n=fmt(new Date());if(n!==T){if(view===T)view=n;T=n;month=n.slice(0,7);render()}};setInterval(roll,30000);document.addEventListener('visibilitychange',roll);
+const hash=()=>{const h=location.hash.slice(1);if(['today','record','goal','reward','manage'].includes(h))go(h)};addEventListener('hashchange',hash);
+
+window.claude?.hot?.snapshot?.(()=>({tab,view,month,once:$('onceI').value,memo:mT?$('memo').value:null,gn:$('gN').value,wk:$('wK').value,rn:$('rewN').value,rc:$('rewC').value,dlg:$('dlg').open?{id:editing,v:form()}:null,picks:PRE.map((_,i)=>$('pk'+i).checked)}));
+async function start(o={}){
+  if(o.tab){tab=o.tab;view=o.view<=T?o.view:T;month=o.month;$('onceI').value=o.once||'';$('gN').value=o.gn||'';$('wK').value=o.wk||'';$('rewN').value=o.rn||'';$('rewC').value=o.rc||'';o.picks?.forEach((v,i)=>{if($('pk'+i))$('pk'+i).checked=v})}
+  let dlg=o.dlg;const redo=()=>{if(dlg&&ready&&(!dlg.id||S[dlg.id])){open_(dlg.id,dlg.v);dlg=null}if(ready&&o.memo!=null){const v=o.memo;o.memo=null;put('d-'+view,{...S['d-'+view],memo:v})}};
+  $('csv').hidden=$('bak').hidden=!ALONE;hash();render();
+  if(ALONE){const rd=()=>{try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){S={}}};rd();ready=true;note('');render();redo();navigator.storage?.persist?.();addEventListener('storage',e=>{if(e.key===KEY){rd();render()}});return}
+  const local=()=>{ready=true;note('지금 화면에서는 기록이 저장되지 않습니다. Claude에 로그인한 상태로 열면 저장됩니다.');render();redo()};
+  if(!window.claude?.use)return local();
+  claude.use('downloads').then(d=>{dl=d;$('csv').hidden=$('bak').hidden=!d});
+  const timer=setTimeout(()=>note('기록에 아직 연결하지 못했습니다. 연결되면 자동으로 표시됩니다.'),10000);
+  const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]),id=await user?.id();
+  if(!db||!id){clearTimeout(timer);return local()}
+  col=db.collection('data/users/'+id);
+  col.onSnapshot(s=>{
+    const n={};for(const d of s.docs)n[d.id]=d.data();
+    for(const k of new Set([...hold,...Object.keys(busy).filter(k=>busy[k])])){if(S[k])n[k]=S[k];else delete n[k]}
+    S=n;if(!s.metadata.fromCache&&!ready){ready=true;clearTimeout(timer);note('')}
+    render();redo();
+  },e=>{clearTimeout(timer);ready=false;note('기록 연결이 끊겼습니다. 페이지를 다시 열어 주세요.')});
+}
+const boot=d=>start(d||{});
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+}
+</script><script>if('serviceWorker' in navigator&&isSecureContext&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js')</script>
+</body></html>
